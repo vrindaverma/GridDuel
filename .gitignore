@@ -1,0 +1,20 @@
+
+# Maven build output
+target/
+
+# Generated installer and packaging files
+package-input/
+installer-output/
+
+# Local game history
+game_history.dat
+
+# NetBeans private settings
+nbproject/private/
+
+# Java compiled files
+*.class
+
+# Operating system files
+.DS_Store
+Thumbs.db
