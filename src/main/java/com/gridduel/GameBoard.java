@@ -19,6 +19,9 @@ public class GameBoard extends JPanel {
     private JLabel turnLabel;
     private JLabel scoreLabel;
 
+    // Controls whether Host X is allowed to make a move
+    private boolean hostCanMove = false;
+
     public GameBoard(GameServerManager server) {
 
         this.server = server;
@@ -28,19 +31,19 @@ public class GameBoard extends JPanel {
 
         // Heading
         ImageIcon logo = new ImageIcon(
-    getClass().getResource("/gridduel-logo.png")
-);
+            getClass().getResource("/gridduel-logo.png")
+        );
 
-Image scaledImage = logo.getImage().getScaledInstance(
-    250, 167, Image.SCALE_SMOOTH
-);
+        Image scaledImage = logo.getImage().getScaledInstance(
+            250, 167, Image.SCALE_SMOOTH
+        );
 
-JLabel heading = new JLabel(
-    new ImageIcon(scaledImage),
-    SwingConstants.CENTER
-);
+        JLabel heading = new JLabel(
+            new ImageIcon(scaledImage),
+            SwingConstants.CENTER
+        );
 
-add(heading, BorderLayout.NORTH);
+        add(heading, BorderLayout.NORTH);
 
         // Game board
         JPanel boardPanel = new JPanel();
@@ -68,6 +71,9 @@ add(heading, BorderLayout.NORTH);
             );
 
             cells[i].setForeground(Color.WHITE);
+
+            // Keep buttons visually enabled
+            cells[i].setEnabled(true);
 
             cells[i].addActionListener(e -> {
                 makeMove(index);
@@ -141,7 +147,7 @@ add(heading, BorderLayout.NORTH);
 
         });
 
-        // Add components to bottom panel
+        // Add components
         bottomPanel.add(turnLabel);
         bottomPanel.add(scoreLabel);
         bottomPanel.add(newGameButton);
@@ -150,12 +156,31 @@ add(heading, BorderLayout.NORTH);
         add(bottomPanel, BorderLayout.SOUTH);
     }
 
+    // Control whether Host is allowed to make a move
+    private void setBoardEnabled(boolean enabled) {
+
+        hostCanMove = enabled;
+
+        // Keep all buttons visually enabled
+        for (JButton cell : cells) {
+            cell.setEnabled(true);
+        }
+    }
+
     // Player X makes a move
     private void makeMove(int index) {
 
-        if (!server.isRunning()) {
+        if (!hostCanMove) {
+            return;
+        }
 
-            turnLabel.setText("Server is not running!");
+        if (!server.isRunning() || !server.isClientConnected()) {
+
+            turnLabel.setText(
+                "Waiting for Player O to connect!"
+            );
+
+            setBoardEnabled(false);
 
             return;
         }
@@ -203,13 +228,27 @@ add(heading, BorderLayout.NORTH);
     // Update current turn
     public void updateTurn(char player) {
 
+        if (!server.isRunning() || !server.isClientConnected()) {
+
+            turnLabel.setText("Waiting for Player O...");
+
+            setBoardEnabled(false);
+
+            return;
+        }
+
         turnLabel.setText(
             "Player " + player + "'s Turn"
         );
+
+        // Host can play only during X's turn
+        setBoardEnabled(player == 'X');
     }
 
     // Display winner
     public void showWinner(char player) {
+
+        setBoardEnabled(false);
 
         if (player == 'X') {
 
@@ -230,6 +269,8 @@ add(heading, BorderLayout.NORTH);
     // Display draw
     public void showDraw() {
 
+        setBoardEnabled(false);
+
         draws++;
 
         turnLabel.setText("Game Draw!");
@@ -247,12 +288,14 @@ add(heading, BorderLayout.NORTH);
         );
     }
 
-    // Host requests a rematch
+    // Host requests or accepts a rematch
     private void resetBoard() {
 
         boolean requested = server.requestHostRematch();
 
         if (requested) {
+
+            setBoardEnabled(false);
 
             turnLabel.setText(
                 "Rematch requested. Waiting for Player O..."
@@ -266,8 +309,18 @@ add(heading, BorderLayout.NORTH);
         }
     }
 
+    // Notify Host when Player O requests a rematch
+    public void showClientRematchRequested() {
+
+        turnLabel.setText(
+            "Player O requested a rematch! Click NEW GAME to accept."
+        );
+    }
+
     // Reset Host GUI when rematch is accepted
     public void resetBoardFromServer() {
+
+        hostCanMove = false;
 
         for (JButton cell : cells) {
 
@@ -275,19 +328,21 @@ add(heading, BorderLayout.NORTH);
             cell.setEnabled(true);
         }
 
-        turnLabel.setText("Player X's Turn");
+        turnLabel.setText("Starting new game...");
     }
 
     // Handle opponent disconnection
     public void showOpponentDisconnected() {
 
+        hostCanMove = false;
+
         turnLabel.setText(
             "Player O disconnected!"
         );
 
+        // Keep buttons visually enabled
         for (JButton cell : cells) {
-
-            cell.setEnabled(false);
+            cell.setEnabled(true);
         }
     }
 }

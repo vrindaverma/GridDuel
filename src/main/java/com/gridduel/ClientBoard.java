@@ -2,6 +2,7 @@
 package com.gridduel;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class ClientBoard extends JPanel {
@@ -19,6 +20,10 @@ public class ClientBoard extends JPanel {
     private int scoreX = 0;
     private int scoreO = 0;
     private int draws = 0;
+
+    // Match history table
+    private DefaultTableModel historyModel;
+    private JTable historyTable;
 
     public ClientBoard(NetworkManager network) {
 
@@ -106,7 +111,7 @@ public class ClientBoard extends JPanel {
         JPanel bottomPanel = new JPanel();
 
         bottomPanel.setLayout(
-            new GridLayout(3, 1, 5, 5)
+            new GridLayout(4, 1, 5, 5)
         );
 
         bottomPanel.setBackground(
@@ -158,11 +163,51 @@ public class ClientBoard extends JPanel {
             );
         });
 
+        // Match History button
+        JButton historyButton = new JButton("MATCH HISTORY");
+
+        historyButton.setFont(
+            new Font("Arial", Font.BOLD, 13)
+        );
+
+        historyButton.addActionListener(e -> {
+
+            historyModel.setRowCount(0);
+
+            network.sendMessage("HISTORY");
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Requesting match history from Host...",
+                "Match History",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+        });
+
         bottomPanel.add(turnLabel);
         bottomPanel.add(scoreLabel);
         bottomPanel.add(newGameButton);
+        bottomPanel.add(historyButton);
 
         add(bottomPanel, BorderLayout.SOUTH);
+
+        // Match history table
+        historyModel = new DefaultTableModel(
+            new String[]{
+                "Match No.",
+                "Player X",
+                "Player O",
+                "Result",
+                "Date and Time"
+            }, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        historyTable = new JTable(historyModel);
     }
 
     // Player O makes a move
@@ -205,7 +250,41 @@ public class ClientBoard extends JPanel {
             gameOver = false;
             myTurn = false;
 
-            turnLabel.setText("Player X's Turn");
+            turnLabel.setText("Waiting for server...");
+
+            return;
+        }
+
+        if (message.equals("HISTORY_START")) {
+
+            historyModel.setRowCount(0);
+
+            return;
+        }
+
+        if (message.startsWith("HISTORY_ITEM:")) {
+
+            String data = message.substring(13);
+
+            String[] fields = data.split("\\|", -1);
+
+            if (fields.length == 4) {
+
+                historyModel.addRow(new Object[]{
+                    historyModel.getRowCount() + 1,
+                    fields[0],
+                    fields[1],
+                    fields[2],
+                    fields[3]
+                });
+            }
+
+            return;
+        }
+
+        if (message.equals("HISTORY_END")) {
+
+            showMatchHistory();
 
             return;
         }
@@ -292,6 +371,23 @@ public class ClientBoard extends JPanel {
                 "Server: " + message.substring(6)
             );
         }
+    }
+
+    // Display match history
+    private void showMatchHistory() {
+
+        JScrollPane scrollPane = new JScrollPane(historyTable);
+
+        scrollPane.setPreferredSize(
+            new Dimension(650, 250)
+        );
+
+        JOptionPane.showMessageDialog(
+            this,
+            scrollPane,
+            "GridDuel - Match History",
+            JOptionPane.PLAIN_MESSAGE
+        );
     }
 
     // Update score

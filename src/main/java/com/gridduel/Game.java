@@ -3,21 +3,14 @@ package com.gridduel;
 
 public class Game {
 
-    // Board positions
     private char[] board = new char[9];
-
-    // Current player
     private char currentPlayer = 'X';
-
-    // Game status
     private boolean gameOver = false;
 
-    // Constructor
     public Game() {
         resetGame();
     }
 
-    // Make a move
     public boolean makeMove(int position) {
 
         if (position < 0 || position >= 9) {
@@ -39,35 +32,28 @@ public class Game {
         return true;
     }
 
-    // Switch player
     private void switchPlayer() {
-
-        currentPlayer =
-            (currentPlayer == 'X') ? 'O' : 'X';
+        currentPlayer = (currentPlayer == 'X') ? 'O' : 'X';
     }
 
-    // Check winner
     public boolean checkWinner() {
 
         int[][] winningPositions = {
-
             {0, 1, 2},
             {3, 4, 5},
             {6, 7, 8},
-
             {0, 3, 6},
             {1, 4, 7},
             {2, 5, 8},
-
             {0, 4, 8},
             {2, 4, 6}
         };
 
         for (int[] p : winningPositions) {
 
-            if (board[p[0]] != '\0' &&
-                board[p[0]] == board[p[1]] &&
-                board[p[1]] == board[p[2]]) {
+            if (board[p[0]] != '\0'
+                    && board[p[0]] == board[p[1]]
+                    && board[p[1]] == board[p[2]]) {
 
                 return true;
             }
@@ -76,7 +62,6 @@ public class Game {
         return false;
     }
 
-    // Check draw
     public boolean isDraw() {
 
         for (char cell : board) {
@@ -89,29 +74,35 @@ public class Game {
         return !checkWinner();
     }
 
-    // Get current player
     public char getCurrentPlayer() {
         return currentPlayer;
     }
 
-    // Get board
     public char[] getBoard() {
         return board.clone();
     }
 
-    // Check game status
     public boolean isGameOver() {
         return gameOver;
     }
 
-    // Reset game
+    // Reset game with X as the default starting player
     public void resetGame() {
+        resetGame('X');
+    }
+
+    // Reset game with the specified starting player
+    public void resetGame(char startingPlayer) {
+
+        if (startingPlayer != 'X' && startingPlayer != 'O') {
+            startingPlayer = 'X';
+        }
 
         for (int i = 0; i < 9; i++) {
             board[i] = '\0';
         }
 
-        currentPlayer = 'X';
+        currentPlayer = startingPlayer;
         gameOver = false;
     }
 }
